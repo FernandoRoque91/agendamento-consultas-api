@@ -162,7 +162,7 @@ jobs:
           docker rm -f smoke
 
       - name: Varredura de vulnerabilidades da imagem (Grype)
-        uses: anchore/scan-action@v6
+        uses: anchore/scan-action@v7
         with:
           image: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
           fail-build: true
