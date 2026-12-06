@@ -1,12 +1,14 @@
 """Regras de negócio do agendamento de consultas."""
 
 import logging
+from datetime import datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Medico, Paciente
-from app.schemas import MedicoCreate, PacienteCreate
+from app.config import get_settings
+from app.models import Consulta, Medico, Paciente, StatusConsulta
+from app.schemas import ConsultaCreate, MedicoCreate, PacienteCreate
 
 logger = logging.getLogger("app.services")
 
@@ -70,3 +72,99 @@ def obter_medico(db: Session, medico_id: int) -> Medico:
     if not medico:
         raise NaoEncontradoError(f"Médico {medico_id} não encontrado")
     return medico
+
+
+# ---------------------------------------------------------------- consultas
+def validar_horario(data_hora: datetime, agora: datetime | None = None) -> None:
+    """Valida as regras de horário de uma consulta.
+
+    - não pode ser no passado;
+    - somente de segunda a sexta-feira;
+    - dentro do horário de funcionamento da clínica;
+    - deve começar em um slot válido (ex.: :00 ou :30 para consultas de 30 min).
+    """
+    s = get_settings()
+    agora = agora or datetime.now()
+    data_hora = data_hora.replace(tzinfo=None)
+
+    if data_hora <= agora:
+        raise RegraNegocioError("A consulta deve ser agendada para uma data futura")
+    if data_hora.weekday() >= 5:
+        raise RegraNegocioError("Consultas só podem ser agendadas de segunda a sexta-feira")
+
+    inicio = time(s.hora_abertura)
+    ultimo_inicio = (
+        datetime.combine(data_hora.date(), time(s.hora_fechamento))
+        - timedelta(minutes=s.duracao_consulta_min)
+    ).time()
+    if not (inicio <= data_hora.time() <= ultimo_inicio):
+        raise RegraNegocioError(
+            f"Horário fora do expediente ({s.hora_abertura:02d}h às {s.hora_fechamento:02d}h)"
+        )
+    if data_hora.minute % s.duracao_consulta_min != 0 or data_hora.second or data_hora.microsecond:
+        raise RegraNegocioError(
+            f"O horário deve iniciar em intervalos de {s.duracao_consulta_min} minutos"
+        )
+
+
+def _horario_ocupado(db: Session, data_hora: datetime, *, medico_id=None, paciente_id=None) -> bool:
+    stmt = select(Consulta.id).where(
+        Consulta.data_hora == data_hora, Consulta.status == StatusConsulta.AGENDADA
+    )
+    if medico_id is not None:
+        stmt = stmt.where(Consulta.medico_id == medico_id)
+    if paciente_id is not None:
+        stmt = stmt.where(Consulta.paciente_id == paciente_id)
+    return db.scalar(stmt) is not None
+
+
+def agendar_consulta(db: Session, dados: ConsultaCreate) -> Consulta:
+    obter_paciente(db, dados.paciente_id)
+    obter_medico(db, dados.medico_id)
+
+    data_hora = dados.data_hora.replace(tzinfo=None)
+    validar_horario(data_hora)
+
+    if _horario_ocupado(db, data_hora, medico_id=dados.medico_id):
+        raise ConflitoError("O médico já possui consulta agendada neste horário")
+    if _horario_ocupado(db, data_hora, paciente_id=dados.paciente_id):
+        raise ConflitoError("O paciente já possui consulta agendada neste horário")
+
+    consulta = Consulta(
+        paciente_id=dados.paciente_id,
+        medico_id=dados.medico_id,
+        data_hora=data_hora,
+        observacoes=dados.observacoes,
+        status=StatusConsulta.AGENDADA,
+    )
+    db.add(consulta)
+    db.commit()
+    db.refresh(consulta)
+    logger.info(
+        "Consulta agendada",
+        extra={"consulta_id": consulta.id, "medico_id": consulta.medico_id},
+    )
+    return consulta
+
+
+def listar_consultas(
+    db: Session,
+    medico_id: int | None = None,
+    paciente_id: int | None = None,
+    status: StatusConsulta | None = None,
+) -> list[Consulta]:
+    stmt = select(Consulta).order_by(Consulta.data_hora)
+    if medico_id is not None:
+        stmt = stmt.where(Consulta.medico_id == medico_id)
+    if paciente_id is not None:
+        stmt = stmt.where(Consulta.paciente_id == paciente_id)
+    if status is not None:
+        stmt = stmt.where(Consulta.status == status)
+    return list(db.scalars(stmt))
+
+
+def obter_consulta(db: Session, consulta_id: int) -> Consulta:
+    consulta = db.get(Consulta, consulta_id)
+    if not consulta:
+        raise NaoEncontradoError(f"Consulta {consulta_id} não encontrada")
+    return consulta

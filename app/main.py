@@ -9,7 +9,15 @@ from sqlalchemy.orm import Session
 from app import services
 from app.config import get_settings
 from app.database import Base, engine, get_db
-from app.schemas import MedicoCreate, MedicoOut, PacienteCreate, PacienteOut
+from app.models import StatusConsulta
+from app.schemas import (
+    ConsultaCreate,
+    ConsultaOut,
+    MedicoCreate,
+    MedicoOut,
+    PacienteCreate,
+    PacienteOut,
+)
 
 settings = get_settings()
 
@@ -74,3 +82,24 @@ def listar_medicos(especialidade: str | None = None, db: Session = Depends(get_d
 @app.get("/medicos/{medico_id}", response_model=MedicoOut, tags=["Médicos"])
 def obter_medico(medico_id: int, db: Session = Depends(get_db)):
     return services.obter_medico(db, medico_id)
+
+
+# --------------------------------------------------------------- consultas
+@app.post("/consultas", response_model=ConsultaOut, status_code=201, tags=["Consultas"])
+def agendar_consulta(dados: ConsultaCreate, db: Session = Depends(get_db)):
+    return services.agendar_consulta(db, dados)
+
+
+@app.get("/consultas", response_model=list[ConsultaOut], tags=["Consultas"])
+def listar_consultas(
+    medico_id: int | None = None,
+    paciente_id: int | None = None,
+    status: StatusConsulta | None = None,
+    db: Session = Depends(get_db),
+):
+    return services.listar_consultas(db, medico_id, paciente_id, status)
+
+
+@app.get("/consultas/{consulta_id}", response_model=ConsultaOut, tags=["Consultas"])
+def obter_consulta(consulta_id: int, db: Session = Depends(get_db)):
+    return services.obter_consulta(db, consulta_id)
