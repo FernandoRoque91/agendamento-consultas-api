@@ -1,5 +1,8 @@
 """Ponto de entrada da API de Agendamento de Consultas Médicas."""
 
+import logging
+import time
+import uuid
 from contextlib import asynccontextmanager
 from datetime import date
 
@@ -10,6 +13,7 @@ from sqlalchemy.orm import Session
 from app import services
 from app.config import get_settings
 from app.database import Base, engine, get_db
+from app.logging_config import configure_logging
 from app.models import StatusConsulta
 from app.schemas import (
     ConsultaCreate,
@@ -22,12 +26,19 @@ from app.schemas import (
 )
 
 settings = get_settings()
+configure_logging(settings.log_level)
+logger = logging.getLogger("app")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    logger.info(
+        "Aplicação iniciada",
+        extra={"versao": settings.app_version, "ambiente": settings.app_env},
+    )
     yield
+    logger.info("Aplicação finalizada")
 
 
 app = FastAPI(
@@ -36,6 +47,38 @@ app = FastAPI(
     version=settings.app_version,
     lifespan=lifespan,
 )
+
+
+# --------------------------------------------------------- logs de request
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+    inicio = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "Erro não tratado",
+            extra={"request_id": request_id, "method": request.method, "path": request.url.path},
+        )
+        response = JSONResponse({"detail": "Erro interno do servidor"}, status_code=500)
+    duracao_ms = round((time.perf_counter() - inicio) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+    nivel = logging.ERROR if response.status_code >= 500 else (
+        logging.WARNING if response.status_code >= 400 else logging.INFO
+    )
+    logger.log(
+        nivel,
+        "request",
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status_code": response.status_code,
+            "duration_ms": duracao_ms,
+        },
+    )
+    return response
 
 
 # ------------------------------------------------- tratamento de exceções
