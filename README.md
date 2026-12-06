@@ -1,13 +1,13 @@
 # API de Agendamento de Consultas Médicas
 
-[![CI/CD](https://github.com/SEU_USUARIO/SEU_REPOSITORIO/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/SEU_USUARIO/SEU_REPOSITORIO/actions/workflows/ci-cd.yml)
+[![CI/CD](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/workflows/ci-cd.yml)
 
 Projeto Final da disciplina Integração DevOps. É uma API REST para cadastrar pacientes e médicos e agendar consultas. O foco do trabalho é o processo em volta da aplicação: versionamento, integração contínua, testes, geração da imagem Docker, deploy, segurança e monitoramento.
 
 ## Integrantes
 
 - Fernando Roque
-- Integrante 2
+- Henrique Baylo
 
 ## Sumário
 
@@ -92,7 +92,7 @@ docker compose --profile monitoring up -d --build
 ### Com a imagem publicada
 
 ```bash
-docker run -d -p 8000:8000 ghcr.io/SEU_USUARIO/SEU_REPOSITORIO:latest
+docker run -d -p 8000:8000 ghcr.io/FernandoRoque91/agendamento-consultas-api:latest
 ```
 
 ### Sem Docker
@@ -187,7 +187,7 @@ ruff check .
 
 ## 7. Imagem Docker (artefato)
 
-O artefato do pipeline é uma imagem Docker publicada no GitHub Container Registry: `ghcr.io/SEU_USUARIO/SEU_REPOSITORIO`. Ela aparece na aba Packages do repositório.
+O artefato do pipeline é uma imagem Docker publicada no GitHub Container Registry: `ghcr.io/FernandoRoque91/agendamento-consultas-api`. Ela aparece na aba Packages do repositório.
 
 Sobre o [Dockerfile](Dockerfile):
 - tem dois estágios: as dependências são instaladas no primeiro, e a imagem final leva só o necessário;
@@ -206,8 +206,8 @@ Tags geradas:
 A versão também fica gravada dentro da imagem (variável `APP_VERSION` e label `org.opencontainers.image.version`) e aparece na resposta do `/health`. Assim dá para saber qual versão está rodando.
 
 ```bash
-docker pull ghcr.io/SEU_USUARIO/SEU_REPOSITORIO:1.0.0
-docker run -d -p 8000:8000 ghcr.io/SEU_USUARIO/SEU_REPOSITORIO:1.0.0
+docker pull ghcr.io/FernandoRoque91/agendamento-consultas-api:1.0.0
+docker run -d -p 8000:8000 ghcr.io/FernandoRoque91/agendamento-consultas-api:1.0.0
 curl localhost:8000/health
 ```
 
@@ -307,9 +307,9 @@ No Prometheus:
 
 | Execução | Link | Descrição |
 |----------|------|-----------|
-| Sucesso | [execução](https://github.com/SEU_USUARIO/SEU_REPOSITORIO/actions/runs/ID) | Todos os jobs passaram, a imagem foi publicada e implantada em staging |
-| Falha | [execução](https://github.com/SEU_USUARIO/SEU_REPOSITORIO/actions/runs/ID) | Falha no teste de conflito de horário |
-| Correção | [execução](https://github.com/SEU_USUARIO/SEU_REPOSITORIO/actions/runs/ID) | Pipeline voltou a passar depois da correção |
+| Sucesso | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/ID) | Todos os jobs passaram, a imagem foi publicada e implantada em staging |
+| Falha | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/ID) | Falha no teste de conflito de horário |
+| Correção | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/ID) | Pipeline voltou a passar depois da correção |
 
 ### Falha provocada
 
