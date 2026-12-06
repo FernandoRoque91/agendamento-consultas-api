@@ -1,0 +1,52 @@
+name: agendamento-consultas
+
+services:
+  api:
+    # Em deploy usa a imagem publicada no GHCR (API_IMAGE:API_TAG).
+    # Em desenvolvimento, "docker compose up --build" constrói a partir do Dockerfile.
+    image: ${API_IMAGE:-agendamento-consultas-api}:${API_TAG:-latest}
+    build:
+      context: .
+      args:
+        APP_VERSION: ${API_TAG:-local}
+    container_name: agendamento-api
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////app/data/agendamentos.db}
+      API_KEY: ${API_KEY:-}
+      HORA_ABERTURA: ${HORA_ABERTURA:-8}
+      HORA_FECHAMENTO: ${HORA_FECHAMENTO:-18}
+      DURACAO_CONSULTA_MIN: ${DURACAO_CONSULTA_MIN:-30}
+    volumes:
+      - dados:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Monitoramento opcional:  docker compose --profile monitoring up -d
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["monitoring"]
+    container_name: agendamento-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
+
+volumes:
+  dados:
