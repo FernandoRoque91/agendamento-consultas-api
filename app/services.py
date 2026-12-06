@@ -1,7 +1,7 @@
 """Regras de negócio do agendamento de consultas."""
 
 import logging
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -168,3 +168,54 @@ def obter_consulta(db: Session, consulta_id: int) -> Consulta:
     if not consulta:
         raise NaoEncontradoError(f"Consulta {consulta_id} não encontrada")
     return consulta
+
+
+def _alterar_status(db: Session, consulta_id: int, novo: StatusConsulta) -> Consulta:
+    consulta = obter_consulta(db, consulta_id)
+    if consulta.status != StatusConsulta.AGENDADA:
+        raise RegraNegocioError(
+            f"Somente consultas AGENDADAS podem ser alteradas (status atual: {consulta.status.value})"
+        )
+    consulta.status = novo
+    db.commit()
+    db.refresh(consulta)
+    logger.info("Status da consulta alterado", extra={"consulta_id": consulta.id, "status": novo.value})
+    return consulta
+
+
+def cancelar_consulta(db: Session, consulta_id: int) -> Consulta:
+    return _alterar_status(db, consulta_id, StatusConsulta.CANCELADA)
+
+
+def concluir_consulta(db: Session, consulta_id: int) -> Consulta:
+    return _alterar_status(db, consulta_id, StatusConsulta.REALIZADA)
+
+
+def horarios_disponiveis(
+    db: Session, medico_id: int, dia: date, agora: datetime | None = None
+) -> list[datetime]:
+    obter_medico(db, medico_id)
+    s = get_settings()
+    agora = agora or datetime.now()
+    if dia.weekday() >= 5:
+        return []
+
+    ocupados = set(
+        db.scalars(
+            select(Consulta.data_hora).where(
+                Consulta.medico_id == medico_id,
+                Consulta.status == StatusConsulta.AGENDADA,
+                Consulta.data_hora >= datetime.combine(dia, time.min),
+                Consulta.data_hora <= datetime.combine(dia, time.max),
+            )
+        )
+    )
+    slot = datetime.combine(dia, time(s.hora_abertura))
+    fim = datetime.combine(dia, time(s.hora_fechamento))
+    passo = timedelta(minutes=s.duracao_consulta_min)
+    livres = []
+    while slot + passo <= fim:
+        if slot > agora and slot not in ocupados:
+            livres.append(slot)
+        slot += passo
+    return livres

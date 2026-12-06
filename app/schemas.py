@@ -72,3 +72,9 @@ class ConsultaOut(BaseModel):
     data_hora: datetime
     status: StatusConsulta
     observacoes: str | None
+
+
+class HorariosDisponiveisOut(BaseModel):
+    medico_id: int
+    data: date
+    horarios: list[datetime]

@@ -1,8 +1,9 @@
 """Ponto de entrada da API de Agendamento de Consultas Médicas."""
 
 from contextlib import asynccontextmanager
+from datetime import date
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -13,6 +14,7 @@ from app.models import StatusConsulta
 from app.schemas import (
     ConsultaCreate,
     ConsultaOut,
+    HorariosDisponiveisOut,
     MedicoCreate,
     MedicoOut,
     PacienteCreate,
@@ -84,6 +86,17 @@ def obter_medico(medico_id: int, db: Session = Depends(get_db)):
     return services.obter_medico(db, medico_id)
 
 
+@app.get("/medicos/{medico_id}/horarios-disponiveis", response_model=HorariosDisponiveisOut,
+         tags=["Médicos"])
+def horarios_disponiveis(
+    medico_id: int,
+    data: date = Query(description="Dia no formato AAAA-MM-DD"),
+    db: Session = Depends(get_db),
+):
+    horarios = services.horarios_disponiveis(db, medico_id, data)
+    return HorariosDisponiveisOut(medico_id=medico_id, data=data, horarios=horarios)
+
+
 # --------------------------------------------------------------- consultas
 @app.post("/consultas", response_model=ConsultaOut, status_code=201, tags=["Consultas"])
 def agendar_consulta(dados: ConsultaCreate, db: Session = Depends(get_db)):
@@ -103,3 +116,13 @@ def listar_consultas(
 @app.get("/consultas/{consulta_id}", response_model=ConsultaOut, tags=["Consultas"])
 def obter_consulta(consulta_id: int, db: Session = Depends(get_db)):
     return services.obter_consulta(db, consulta_id)
+
+
+@app.patch("/consultas/{consulta_id}/cancelar", response_model=ConsultaOut, tags=["Consultas"])
+def cancelar_consulta(consulta_id: int, db: Session = Depends(get_db)):
+    return services.cancelar_consulta(db, consulta_id)
+
+
+@app.patch("/consultas/{consulta_id}/concluir", response_model=ConsultaOut, tags=["Consultas"])
+def concluir_consulta(consulta_id: int, db: Session = Depends(get_db)):
+    return services.concluir_consulta(db, consulta_id)
