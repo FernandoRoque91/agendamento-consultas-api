@@ -100,3 +100,13 @@ def test_validar_horario_exige_intervalos_de_30_min(minuto):
     dia = proximo_dia_util()
     with pytest.raises(RegraNegocioError):
         validar_horario(datetime(dia.year, dia.month, dia.day, 10, minuto))
+
+
+def test_escrita_exige_api_key_quando_configurada(client, com_api_key):
+    dados = {"nome": "Dra. Ana Lima", "crm": "CRM-SP-1", "especialidade": "Pediatria"}
+    assert client.post("/medicos", json=dados).status_code == 401
+    assert client.post("/medicos", json=dados, headers={"X-API-Key": "errada"}).status_code == 401
+    resp = client.post("/medicos", json=dados, headers={"X-API-Key": com_api_key})
+    assert resp.status_code == 201
+    # Leitura continua pública
+    assert client.get("/medicos").status_code == 200

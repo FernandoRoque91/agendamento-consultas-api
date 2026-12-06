@@ -8,6 +8,7 @@ os.environ.pop("API_KEY", None)
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.config import get_settings  # noqa: E402
 from app.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -67,3 +68,12 @@ def medico(client):
     )
     assert resp.status_code == 201
     return resp.json()
+
+
+@pytest.fixture
+def com_api_key(monkeypatch):
+    monkeypatch.setenv("API_KEY", "chave-de-teste")
+    get_settings.cache_clear()
+    yield "chave-de-teste"
+    monkeypatch.delenv("API_KEY")
+    get_settings.cache_clear()
