@@ -8,6 +8,8 @@ from datetime import date
 
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import services
@@ -18,6 +20,7 @@ from app.models import StatusConsulta
 from app.schemas import (
     ConsultaCreate,
     ConsultaOut,
+    HealthOut,
     HorariosDisponiveisOut,
     MedicoCreate,
     MedicoOut,
@@ -46,6 +49,11 @@ app = FastAPI(
     description="API REST para cadastro de pacientes e médicos e agendamento de consultas.",
     version=settings.app_version,
     lifespan=lifespan,
+)
+
+# Métricas Prometheus em /metrics (observabilidade).
+Instrumentator(excluded_handlers=["/metrics", "/health.*"]).instrument(app).expose(
+    app, include_in_schema=False
 )
 
 
@@ -95,6 +103,34 @@ async def _conflito(_: Request, exc: services.ConflitoError):
 @app.exception_handler(services.RegraNegocioError)
 async def _regra(_: Request, exc: services.RegraNegocioError):
     return JSONResponse({"detail": str(exc)}, status_code=422)
+
+
+# ------------------------------------------------------------------- saúde
+@app.get("/health", response_model=HealthOut, response_model_exclude_none=True, tags=["Monitoramento"])
+def health():
+    """Liveness: a aplicação está no ar."""
+    return HealthOut(status="ok", versao=settings.app_version, ambiente=settings.app_env)
+
+
+@app.get("/health/ready", response_model=HealthOut, tags=["Monitoramento"])
+def readiness(db: Session = Depends(get_db)):
+    """Readiness: a aplicação consegue acessar o banco de dados."""
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("Falha no readiness check: banco indisponível")
+        return JSONResponse(
+            HealthOut(
+                status="erro",
+                versao=settings.app_version,
+                ambiente=settings.app_env,
+                banco_de_dados="indisponivel",
+            ).model_dump(),
+            status_code=503,
+        )
+    return HealthOut(
+        status="ok", versao=settings.app_version, ambiente=settings.app_env, banco_de_dados="ok"
+    )
 
 
 # --------------------------------------------------------------- pacientes
