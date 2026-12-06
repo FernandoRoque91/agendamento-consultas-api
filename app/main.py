@@ -1,13 +1,15 @@
 """Ponto de entrada da API de Agendamento de Consultas Médicas."""
 
 import logging
+import secrets
 import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import date
 
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Security, status
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -55,6 +57,19 @@ app = FastAPI(
 Instrumentator(excluded_handlers=["/metrics", "/health.*"]).instrument(app).expose(
     app, include_in_schema=False
 )
+
+
+# ---------------------------------------------------------------- segurança
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def exigir_api_key(api_key: str | None = Security(api_key_header)) -> None:
+    """Protege rotas de escrita quando a variável API_KEY está definida."""
+    esperado = get_settings().api_key
+    if esperado is None:
+        return
+    if api_key is None or not secrets.compare_digest(api_key, esperado):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "API key inválida ou ausente")
 
 
 # --------------------------------------------------------- logs de request
@@ -134,7 +149,11 @@ def readiness(db: Session = Depends(get_db)):
 
 
 # --------------------------------------------------------------- pacientes
-@app.post("/pacientes", response_model=PacienteOut, status_code=201, tags=["Pacientes"])
+escrita = [Depends(exigir_api_key)]
+
+
+@app.post("/pacientes", response_model=PacienteOut, status_code=201, tags=["Pacientes"],
+          dependencies=escrita)
 def criar_paciente(dados: PacienteCreate, db: Session = Depends(get_db)):
     return services.criar_paciente(db, dados)
 
@@ -150,7 +169,8 @@ def obter_paciente(paciente_id: int, db: Session = Depends(get_db)):
 
 
 # ----------------------------------------------------------------- médicos
-@app.post("/medicos", response_model=MedicoOut, status_code=201, tags=["Médicos"])
+@app.post("/medicos", response_model=MedicoOut, status_code=201, tags=["Médicos"],
+          dependencies=escrita)
 def criar_medico(dados: MedicoCreate, db: Session = Depends(get_db)):
     return services.criar_medico(db, dados)
 
@@ -177,7 +197,8 @@ def horarios_disponiveis(
 
 
 # --------------------------------------------------------------- consultas
-@app.post("/consultas", response_model=ConsultaOut, status_code=201, tags=["Consultas"])
+@app.post("/consultas", response_model=ConsultaOut, status_code=201, tags=["Consultas"],
+          dependencies=escrita)
 def agendar_consulta(dados: ConsultaCreate, db: Session = Depends(get_db)):
     return services.agendar_consulta(db, dados)
 
@@ -197,11 +218,13 @@ def obter_consulta(consulta_id: int, db: Session = Depends(get_db)):
     return services.obter_consulta(db, consulta_id)
 
 
-@app.patch("/consultas/{consulta_id}/cancelar", response_model=ConsultaOut, tags=["Consultas"])
+@app.patch("/consultas/{consulta_id}/cancelar", response_model=ConsultaOut, tags=["Consultas"],
+           dependencies=escrita)
 def cancelar_consulta(consulta_id: int, db: Session = Depends(get_db)):
     return services.cancelar_consulta(db, consulta_id)
 
 
-@app.patch("/consultas/{consulta_id}/concluir", response_model=ConsultaOut, tags=["Consultas"])
+@app.patch("/consultas/{consulta_id}/concluir", response_model=ConsultaOut, tags=["Consultas"],
+           dependencies=escrita)
 def concluir_consulta(consulta_id: int, db: Session = Depends(get_db)):
     return services.concluir_consulta(db, consulta_id)
