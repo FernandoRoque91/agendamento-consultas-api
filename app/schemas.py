@@ -78,3 +78,10 @@ class HorariosDisponiveisOut(BaseModel):
     medico_id: int
     data: date
     horarios: list[datetime]
+
+
+class HealthOut(BaseModel):
+    status: str
+    versao: str
+    ambiente: str
+    banco_de_dados: str | None = None
