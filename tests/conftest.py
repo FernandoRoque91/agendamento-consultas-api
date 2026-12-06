@@ -1,4 +1,5 @@
 import os
+from datetime import date, datetime, time, timedelta
 
 # Banco em memória isolado para os testes (definido antes de importar a app).
 os.environ["DATABASE_URL"] = "sqlite://"
@@ -22,6 +23,24 @@ def banco_limpo():
 def client():
     with TestClient(app) as c:
         yield c
+
+
+def proximo_dia_util(base: date | None = None) -> date:
+    dia = (base or date.today()) + timedelta(days=1)
+    while dia.weekday() >= 5:
+        dia += timedelta(days=1)
+    return dia
+
+
+def proximo_sabado() -> date:
+    dia = date.today() + timedelta(days=1)
+    while dia.weekday() != 5:
+        dia += timedelta(days=1)
+    return dia
+
+
+def em(dia: date, hora: int, minuto: int = 0) -> str:
+    return datetime.combine(dia, time(hora, minuto)).isoformat()
 
 
 @pytest.fixture

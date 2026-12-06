@@ -1,8 +1,10 @@
 """Schemas de entrada e saída da API (Pydantic)."""
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from app.models import StatusConsulta
 
 
 class PacienteCreate(BaseModel):
@@ -52,3 +54,27 @@ class MedicoOut(BaseModel):
     nome: str
     crm: str
     especialidade: str
+
+
+class ConsultaCreate(BaseModel):
+    paciente_id: int = Field(gt=0)
+    medico_id: int = Field(gt=0)
+    data_hora: datetime = Field(examples=["2027-03-15T10:00:00"])
+    observacoes: str | None = Field(default=None, max_length=500)
+
+
+class ConsultaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    paciente_id: int
+    medico_id: int
+    data_hora: datetime
+    status: StatusConsulta
+    observacoes: str | None
+
+
+class HorariosDisponiveisOut(BaseModel):
+    medico_id: int
+    data: date
+    horarios: list[datetime]
