@@ -7,7 +7,7 @@ Projeto Final da disciplina Integração DevOps. É uma API REST para cadastrar 
 ## Integrantes
 
 - Fernando Roque
-- Integrante 2
+- Henrique Baylo
 
 ## Sumário
 
