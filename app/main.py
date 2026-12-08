@@ -208,9 +208,10 @@ def listar_consultas(
     medico_id: int | None = None,
     paciente_id: int | None = None,
     status: StatusConsulta | None = None,
+    data: date | None = None,
     db: Session = Depends(get_db),
 ):
-    return services.listar_consultas(db, medico_id, paciente_id, status)
+    return services.listar_consultas(db, medico_id, paciente_id, status, data)
 
 
 @app.get("/consultas/{consulta_id}", response_model=ConsultaOut, tags=["Consultas"])
