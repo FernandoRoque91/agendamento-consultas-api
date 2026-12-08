@@ -125,6 +125,9 @@ def agendar_consulta(db: Session, dados: ConsultaCreate) -> Consulta:
     data_hora = dados.data_hora.replace(tzinfo=None)
     validar_horario(data_hora)
 
+    if _horario_ocupado(db, data_hora, medico_id=dados.medico_id):
+        raise ConflitoError("O médico já possui consulta agendada neste horário")
+    
     if _horario_ocupado(db, data_hora, paciente_id=dados.paciente_id):
         raise ConflitoError("O paciente já possui consulta agendada neste horário")
 
