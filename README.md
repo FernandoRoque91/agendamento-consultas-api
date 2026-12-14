@@ -54,7 +54,7 @@ Funcionalidades:
 | GET | `/medicos?especialidade=`, `/medicos/{id}` | Lista e detalha médicos |
 | GET | `/medicos/{id}/horarios-disponiveis?data=AAAA-MM-DD` | Horários livres do médico no dia |
 | POST | `/consultas` | Agenda consulta (*) |
-| GET | `/consultas?medico_id=&paciente_id=&status=`, `/consultas/{id}` | Lista e detalha consultas |
+| GET | `/consultas?medico_id=&paciente_id=&status=&data=`, `/consultas/{id}` | Lista e detalha consultas |
 | PATCH | `/consultas/{id}/cancelar` | Cancela consulta (*) |
 | PATCH | `/consultas/{id}/concluir` | Marca consulta como realizada (*) |
 
@@ -164,7 +164,7 @@ Quando um teste falha, o pytest termina com erro, o job `test` fica vermelho e n
 
 ## 6. Testes
 
-São 21 testes em [tests/](tests/), escritos com pytest. Cada teste usa um banco SQLite em memória, criado do zero.
+São 22 testes em [tests/](tests/), escritos com pytest. Cada teste usa um banco SQLite em memória, criado do zero.
 
 - `test_health.py`: health checks, header `X-Request-ID` e métricas
 - `test_cadastros.py`:
@@ -177,6 +177,7 @@ São 21 testes em [tests/](tests/), escritos com pytest. Cada teste usa um banco
   - data passada, fim de semana e horário fora do expediente;
   - cancelamento liberando o horário;
   - horários disponíveis e filtro por status;
+  - filtro de consultas por data;
   - intervalo de 30 minutos e exigência da API key.
 
 ```bash

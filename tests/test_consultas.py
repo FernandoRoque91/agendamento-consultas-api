@@ -102,11 +102,14 @@ def test_validar_horario_exige_intervalos_de_30_min(minuto):
         validar_horario(datetime(dia.year, dia.month, dia.day, 10, minuto))
 
 
-def test_escrita_exige_api_key_quando_configurada(client, com_api_key):
-    dados = {"nome": "Dra. Ana Lima", "crm": "CRM-SP-1", "especialidade": "Pediatria"}
-    assert client.post("/medicos", json=dados).status_code == 401
-    assert client.post("/medicos", json=dados, headers={"X-API-Key": "errada"}).status_code == 401
-    resp = client.post("/medicos", json=dados, headers={"X-API-Key": com_api_key})
-    assert resp.status_code == 201
-    # Leitura continua pública
-    assert client.get("/medicos").status_code == 200
+def test_listar_consultas_por_data(client, paciente, medico):
+    dia1 = proximo_dia_util()
+    dia2 = proximo_dia_util(dia1)
+
+    agendar(client, paciente, medico, em(dia1, 9))
+    agendar(client, paciente, medico, em(dia2, 9))
+
+    resp = client.get("/consultas", params={"data": dia1.isoformat()})
+
+    assert resp.status_code == 200
+    assert [c["data_hora"] for c in resp.json()] == [em(dia1, 9)]

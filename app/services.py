@@ -153,16 +153,26 @@ def listar_consultas(
     medico_id: int | None = None,
     paciente_id: int | None = None,
     status: StatusConsulta | None = None,
+    data: date | None = None,
 ) -> list[Consulta]:
     stmt = select(Consulta).order_by(Consulta.data_hora)
+
     if medico_id is not None:
         stmt = stmt.where(Consulta.medico_id == medico_id)
+
     if paciente_id is not None:
         stmt = stmt.where(Consulta.paciente_id == paciente_id)
+
     if status is not None:
         stmt = stmt.where(Consulta.status == status)
-    return list(db.scalars(stmt))
 
+    if data is not None:
+        stmt = stmt.where(
+            Consulta.data_hora >= datetime.combine(data, time.min),
+            Consulta.data_hora <= datetime.combine(data, time.max),
+        )
+
+    return list(db.scalars(stmt))
 
 def obter_consulta(db: Session, consulta_id: int) -> Consulta:
     consulta = db.get(Consulta, consulta_id)
