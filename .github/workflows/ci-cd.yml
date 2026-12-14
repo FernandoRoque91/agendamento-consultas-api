@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout do código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -79,7 +79,7 @@ jobs:
     name: Verificações de segurança
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v5
         with:
@@ -108,7 +108,7 @@ jobs:
       image: ${{ steps.vars.outputs.image }}
       version: ${{ steps.vars.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Definir nome e versão da imagem
         id: vars
@@ -206,7 +206,7 @@ jobs:
       APP_ENV: staging
       API_KEY: ${{ secrets.STAGING_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Login no GHCR
         uses: docker/login-action@v3
