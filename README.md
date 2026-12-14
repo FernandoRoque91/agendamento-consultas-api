@@ -308,9 +308,9 @@ No Prometheus:
 
 | Execução | Link | Descrição |
 |----------|------|-----------|
-| Sucesso | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/ID) | Todos os jobs passaram, a imagem foi publicada e implantada em staging |
-| Falha | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/ID) | Falha no teste de conflito de horário |
-| Correção | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/ID) | Pipeline voltou a passar depois da correção |
+| Sucesso | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/49189062306) | Todos os jobs passaram na versão v1.1.0 |
+| Falha | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/47939723460) | Falha no teste de conflito de horário |
+| Correção | [execução](https://github.com/FernandoRoque91/agendamento-consultas-api/actions/runs/49188790002) | Pipeline voltou a passar depois da restauração da validação de conflito |
 
 ### Falha provocada
 
