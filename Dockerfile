@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Estágio 1: build das dependências ----------
-FROM python:3.13-slim AS builder
+FROM python:3.15-slim AS builder
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -13,7 +13,7 @@ RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install -r requirements.txt
 
 # ---------- Estágio 2: imagem final enxuta ----------
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 # Versão injetada pelo pipeline (rastreabilidade do artefato).
 ARG APP_VERSION=dev
